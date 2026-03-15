@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Liga Assekab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-gray-100 font-sans" x-data="ligaApp()">
+
+    <div class="flex h-screen">
+        <aside class="w-64 bg-indigo-900 text-white p-6 hidden md:block">
+            <h1 class="text-2xl font-bold mb-8 text-yellow-400">LIGA ASSEKAB</h1>
+            <nav class="space-y-4">
+                <a href="#" class="block py-2 px-4 bg-indigo-800 rounded">Dashboard Verifikasi</a>
+                <a href="#" class="block py-2 px-4 hover:bg-indigo-700">Manajemen Tim</a>
+                <a href="#" class="block py-2 px-4 hover:bg-indigo-700">Jadwal & Skor</a>
+            </nav>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto p-4 md:p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Antrean Verifikasi Pemain</h2>
+                <div class="bg-white px-4 py-2 rounded shadow text-sm font-bold text-indigo-600">
+                    Total: <span x-text="players.length"></span> Pemain
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Pemain</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Klub / Usia</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                            <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <template x-for="(player, index) in players" :key="index">
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center">
+                                        <div class="h-10 w-10 bg-gray-200 rounded-full flex-shrink-0">
+                                            <img :src="player.photo" class="rounded-full">
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-bold text-gray-900" x-text="player.name"></div>
+                                            <div class="text-xs text-gray-500" x-text="'No. Punggung: ' + player.no"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-sm text-gray-900" x-text="player.team"></div>
+                                    <div class="text-xs font-semibold text-indigo-600" x-text="player.category"></div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span :class="{
+                                        'bg-yellow-100 text-yellow-800': player.status === 'Pending',
+                                        'bg-green-100 text-green-800': player.status === 'Verified',
+                                        'bg-red-100 text-red-800': player.status === 'Rejected'
+                                    }" class="px-2 py-1 rounded-full text-xs font-bold" x-text="player.status"></span>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <button @click="openModal(player)" class="text-indigo-600 hover:text-indigo-900 font-medium text-sm border border-indigo-600 px-3 py-1 rounded-lg">Cek Dokumen</button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div x-show="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75 p-4" x-cloak>
+        <div class="bg-white rounded-2xl max-w-4xl w-full p-6 relative">
+            <button @click="isModalOpen = false" class="absolute top-4 right-4 text-2xl">&times;</button>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-4">
+                <div>
+                    <h3 class="font-bold mb-2">Pas Foto</h3>
+                    <img :src="selectedPlayer?.photo" class="w-full h-64 object-cover rounded-lg shadow">
+                </div>
+                <div>
+                    <h3 class="font-bold mb-2">Scan Akta Kelahiran / KK</h3>
+                    <img :src="selectedPlayer?.doc" class="w-full h-64 object-contain bg-gray-200 rounded-lg shadow cursor-zoom-in">
+                    <p class="mt-2 text-xs text-red-500 font-bold">* Pastikan Tanggal Lahir Sesuai Kategori <span x-text="selectedPlayer?.category"></span></p>
+                </div>
+            </div>
+
+            <div class="mt-8 flex justify-end space-x-4 border-t pt-4">
+                <button @click="updateStatus('Rejected')" class="bg-red-600 text-white px-6 py-2 rounded-lg font-bold">TOLAK</button>
+                <button @click="updateStatus('Verified')" class="bg-green-600 text-white px-6 py-2 rounded-lg font-bold">VERIFIKASI & SAHKAN</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function ligaApp() {
+            return {
+                isModalOpen: false,
+                selectedPlayer: null,
+                players: [
+                    { name: 'Rizky Pratama', team: 'Persada FC', category: 'U-15', no: '10', status: 'Pending', photo: 'https://i.pravatar.cc/150?u=1', doc: 'https://upload.wikimedia.org/wikipedia/id/thumb/d/d3/Surat_Keterangan_Lahir.jpg/800px-Surat_Keterangan_Lahir.jpg' },
+                    { name: 'Bagas Adi', team: 'Garuda Muda', category: 'U-17', no: '07', status: 'Pending', photo: 'https://i.pravatar.cc/150?u=2', doc: 'https://upload.wikimedia.org/wikipedia/id/thumb/d/d3/Surat_Keterangan_Lahir.jpg/800px-Surat_Keterangan_Lahir.jpg' }
+                ],
+                openModal(player) {
+                    this.selectedPlayer = player;
+                    this.isModalOpen = true;
+                },
+                updateStatus(newStatus) {
+                    this.selectedPlayer.status = newStatus;
+                    this.isModalOpen = false;
+                    alert('Status Pemain Berhasil Diperbarui!');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
